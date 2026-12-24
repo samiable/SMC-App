@@ -1,0 +1,26 @@
+name: Build SMC APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Unzip and build
+        run: |
+          unzip -o SMC_App.zip -d app
+          cd app
+          mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
+          npm install
+          npx cap add android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r icons/* android/app/src/main/res/
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SMC-Manager-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
